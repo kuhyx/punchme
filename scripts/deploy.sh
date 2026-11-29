@@ -44,6 +44,15 @@ wait_for_load() {
 
 wait_for_load
 
+# Fast-fail when the phone is absent so a headless runner never waits on a
+# reconnect loop (the old path slept ~2 s then exited 30). One quick adb
+# probe; when the phone is present the full phone_deploy flow below is
+# unchanged. Never uninstalls or clears data.
+if ! adb -s "$SERIAL" get-state >/dev/null 2>&1; then
+    echo "deploy: phone $SERIAL absent — fast fail (no reconnect wait)" >&2
+    exit 1
+fi
+
 ADB_SERIAL="$SERIAL" bash "$HOME/.claude/scripts/phone_deploy.sh" "$REPO" --release --flavor daily
 
 pid=$(adb -s "$SERIAL" shell pidof "$PKG" | tr -d '\r' || true)
